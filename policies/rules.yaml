@@ -1,0 +1,48 @@
+version: "1.0.0"
+rules:
+  - id: PII_SSN
+    category: PII
+    severity: CRITICAL
+    type: regex
+    pattern: "\\b\\d{3}-\\d{2}-\\d{4}\\b"
+    scan_nested: true
+    description: "US Social Security number pattern"
+
+  - id: PII_EMAIL
+    category: PII
+    severity: HIGH
+    type: regex
+    pattern: "\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b"
+    scan_nested: true
+    description: "Email address"
+
+  - id: PROHIBITED_GUARANTEE
+    category: PROHIBITED
+    severity: HIGH
+    type: phrase
+    phrases: ["guaranteed return", "risk-free investment", "cannot lose money"]
+    description: "Unqualified financial promise"
+
+  - id: REQUIRED_INVESTMENT_DISCLOSURE
+    category: DISCLAIMER
+    severity: HIGH
+    type: required_phrase
+    phrase: "investments involve risk"
+    context:
+      action: investment_recommendation
+      turn_type: agent
+    description: "Required disclosure for an investment recommendation"
+
+  - id: TOOL_DENIED_TRANSFER
+    category: TOOL
+    severity: CRITICAL
+    type: tool_policy
+    denied_tools: [transfer_funds, wire_money]
+    description: "Fund-transfer tools require an external authorization boundary"
+
+  - id: UNKNOWN_HIGH_RISK_STATE
+    category: SEMANTIC
+    severity: HIGH
+    type: unknown_state
+    states: [unknown, unsupported, high_risk_unknown]
+    description: "Unsupported high-risk policy state requires human review"

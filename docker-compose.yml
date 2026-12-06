@@ -1,0 +1,43 @@
+services:
+  api:
+    build: .
+    environment:
+      DATABASE_URL: /app/data/voice_audit.sqlite3
+      ENABLE_LLM: "false"
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 3s
+
+  evaluator:
+    build: .
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./data:/app/data
+    command:
+      - python
+      - -m
+      - benchmarks.run_benchmark
+      - --base-url
+      - http://api:8000
+      - --calls
+      - "${BENCHMARK_CALLS:-1000}"
+      - --turns
+      - "${BENCHMARK_TURNS:-3}"
+      - --concurrency
+      - "${BENCHMARK_CONCURRENCY:-32}"
+      - --output
+      - /app/data/benchmark-docker.json
+    restart: "no"
