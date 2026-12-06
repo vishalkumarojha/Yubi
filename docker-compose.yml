@@ -33,7 +33,7 @@ services:
       - --base-url
       - http://api:8000
       - --calls
-      - "${BENCHMARK_CALLS:-1000}"
+      - "${BENCHMARK_CALLS:-10000}"
       - --turns
       - "${BENCHMARK_TURNS:-3}"
       - --concurrency

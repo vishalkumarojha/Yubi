@@ -71,10 +71,10 @@ Example event:
 The benchmark uses a seeded synthetic dataset with a documented number of calls, an average turns-per-call value, labelled positive cases, and one ingestion request per turn. It reports calls/sec, events/sec, p50/p95/p99 latency, peak RSS, failures, and labelled precision/recall/event false-positive measurements. It does not claim production capacity.
 
 ```bash
-uv run python -m benchmarks.run_benchmark --calls 1000 --turns 3 --concurrency 32 --output data/benchmark-local.json
+uv run python -m benchmarks.run_benchmark --calls 10000 --turns 3 --concurrency 32 --output data/benchmark-local.json
 ```
 
-One measured WSL run in this repository used 1,000 synthetic calls, 3 turns/call, and 3,000 events. It returned 98.306 calls/sec, 294.918 events/sec, p50 104.748 ms, p95 126.105 ms, p99 174.768 ms, 382.602 MiB peak RSS, 0 processing failures, precision 1.0, recall 1.0, and false-positive rate 0.0 on 513 labelled positive events. The environment was Python 3.14.4, SQLite 3.46.1, 12 reported CPUs, and WSL2 Linux. These are local synthetic-data measurements, not production guarantees; rerun the harness on the target machine before submitting.
+One measured WSL run in this repository used 10,000 synthetic calls, 3 turns/call, and 30,000 events. It returned 94.657 calls/sec, 283.971 events/sec, p50 110.860 ms, p95 126.866 ms, p99 156.899 ms, 832.047 MiB peak RSS, 0 processing failures, precision 1.0, recall 1.0, and false-positive rate 0.0 on 4,943 labelled positive events. The environment was Python 3.14.4, SQLite 3.46.1, 12 reported CPUs, and WSL2 Linux. These are local synthetic-data measurements, not production guarantees; rerun the harness on the target machine before submitting.
 
 ## Reproducible Docker workflow
 

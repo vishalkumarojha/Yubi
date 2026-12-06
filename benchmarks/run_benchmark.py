@@ -146,7 +146,7 @@ async def run(args: argparse.Namespace) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run a labelled voice-audit benchmark")
-    parser.add_argument("--calls", type=positive_int, default=1000)
+    parser.add_argument("--calls", type=positive_int, default=10000)
     parser.add_argument("--turns", type=positive_int, default=3)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--concurrency", type=positive_int, default=32)
