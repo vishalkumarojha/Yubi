@@ -18,6 +18,11 @@ dependencies = [
 [project.optional-dependencies]
 test = ["pytest>=8,<9", "pytest-asyncio>=0.23,<1"]
 
+[tool.uv]
+# Copy instead of symlink: symlinked venvs created inside WSL are not usable
+# from Windows and uv cannot replace their lib64 links on the NTFS mount.
+link-mode = "copy"
+
 [project.scripts]
 voice-audit = "src.cli:main"
 

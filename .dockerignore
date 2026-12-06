@@ -1,0 +1,16 @@
+.git
+.gitignore
+.venv
+**/__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+*.egg-info
+data/*.sqlite3
+data/*.sqlite3-*
+data/benchmark-*.json
+benchmarks/data
+benchmarks/results
+docs
+SUBMISSION.md

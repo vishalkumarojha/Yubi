@@ -35,19 +35,52 @@ Audit entries are tamper-evident, not absolutely immutable. Hashes are canonical
 
 `policies/rules.yaml` is versioned and currently contains deterministic rules for SSNs, email addresses in transcript/tool arguments, prohibited financial promises, a context-dependent investment disclosure, denied transfer tools, and unsupported high-risk policy states. Tool checks can be called before execution with `POST /interactions/preflight`. LLM classification is disabled and not required.
 
-## Run locally
+## One-command execution
 
-Install the locked environment and run tests:
+### Evaluator (Docker, mandatory)
+
+```bash
+docker compose up --build --abort-on-container-exit --exit-code-from evaluator
+```
+
+This builds one Linux image, waits for the API health check, runs the benchmark over HTTP, runs the full test suite, and returns the evaluator's exit code. The default workload is 5,000 calls x 3 turns at concurrency 32, chosen so the complete command stays inside the 3-minute evaluation budget. Request the full 10,000-call run with:
+
+```bash
+BENCHMARK_CALLS=10000 docker compose up --build --abort-on-container-exit --exit-code-from evaluator
+```
+
+PowerShell equivalent:
+
+```powershell
+$env:BENCHMARK_CALLS = 10000
+docker compose up --build --abort-on-container-exit --exit-code-from evaluator
+```
+
+The evaluator writes `data/benchmark-docker.json`. `BENCHMARK_TURNS` and `BENCHMARK_CONCURRENCY` are also overridable.
+
+### Local development (no Docker)
+
+Restore the locked environment and run everything through it:
 
 ```bash
 uv sync --frozen --extra test
-uv run pytest tests -q
+uv run --frozen python -m pytest tests -q
+uv run --frozen python -m benchmarks.run_benchmark --calls 5000 --concurrency 10
 ```
+
+After `uv sync`, the venv entry points are also available directly:
+
+```powershell
+.venv\Scripts\python -m pytest tests -v --tb=short
+.venv\Scripts\python -m benchmarks.run_benchmark --calls 5000 --concurrency 10
+```
+
+On a Windows checkout, delete any `.venv` first created inside WSL (`cmd /c "rmdir /s /q .venv"`); a Linux venv has no `Scripts\` directory. `[tool.uv] link-mode = "copy"` prevents the NTFS symlink permission error.
 
 Start the API:
 
 ```bash
-uv run uvicorn src.main:app --host 127.0.0.1 --port 8000
+uv run --frozen uvicorn src.main:app --host 127.0.0.1 --port 8000
 ```
 
 Important endpoints:
@@ -71,20 +104,16 @@ Example event:
 The benchmark uses a seeded synthetic dataset with a documented number of calls, an average turns-per-call value, labelled positive cases, and one ingestion request per turn. It reports calls/sec, events/sec, p50/p95/p99 latency, peak RSS, failures, and labelled precision/recall/event false-positive measurements. It does not claim production capacity.
 
 ```bash
-uv run python -m benchmarks.run_benchmark --calls 10000 --turns 3 --concurrency 32 --output data/benchmark-local.json
+uv run --frozen python -m benchmarks.run_benchmark --calls 10000 --turns 3 --concurrency 32 --output data/benchmark-local.json
 ```
 
-One measured WSL run in this repository used 10,000 synthetic calls, 3 turns/call, and 30,000 events. It returned 94.657 calls/sec, 283.971 events/sec, p50 110.860 ms, p95 126.866 ms, p99 156.899 ms, 832.047 MiB peak RSS, 0 processing failures, precision 1.0, recall 1.0, and false-positive rate 0.0 on 4,943 labelled positive events. The environment was Python 3.14.4, SQLite 3.46.1, 12 reported CPUs, and WSL2 Linux. These are local synthetic-data measurements, not production guarantees; rerun the harness on the target machine before submitting.
+Without `--base-url`, the harness drives the app in-process over ASGI transport. With `--base-url`, it drives a running API over HTTP, which is what the container evaluator does.
+
+One measured in-process WSL run in this repository used 10,000 synthetic calls, 3 turns/call, and 30,000 events. It returned 94.657 calls/sec, 283.971 events/sec, p50 110.860 ms, p95 126.866 ms, p99 156.899 ms, 832.047 MiB peak RSS, 0 processing failures, precision 1.0, recall 1.0, and false-positive rate 0.0 on 4,943 labelled positive events. The environment was Python 3.14.4, SQLite 3.46.1, 12 reported CPUs, and WSL2 Linux. The Docker one-command evaluator (5,000 calls, concurrency 32) completed in 118 seconds including build, tests, and container startup; it measured 49.419 calls/sec, 148.258 events/sec, 63.781 MiB peak RSS, and 0 failures. These are local synthetic-data measurements, not production guarantees; rerun the harness on the target machine before submitting.
 
 ## Reproducible Docker workflow
 
-The evaluator is a one-shot service. It waits for the API health check, shares the database volume, writes its result, and returns its exit code. From a clean Docker environment:
-
-```bash
-docker compose up --build --abort-on-container-exit --exit-code-from evaluator
-```
-
-Use `BENCHMARK_CALLS`, `BENCHMARK_TURNS`, and `BENCHMARK_CONCURRENCY` to adjust the workload. Docker was unavailable in the development WSL environment, so the compose workflow still requires verification on a machine with Docker Engine or Docker Desktop integration.
+The evaluator is a one-shot service. It waits for the API health check, runs the benchmark over the compose network, runs the tests, writes `/app/results/benchmark-docker.json` into the host `data/` directory, and returns its exit code. The API container keeps its SQLite database inside the container so repeat runs start clean. The command is documented under [One-command execution](#one-command-execution); `BENCHMARK_CALLS`, `BENCHMARK_TURNS`, and `BENCHMARK_CONCURRENCY` adjust the workload.
 
 ## Scope and limitations
 

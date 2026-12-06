@@ -1,3 +1,18 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Benchmark harness for the voice audit framework.
+
+Run directly::
+
+    python benchmarks/run_benchmark.py --calls 5000 --concurrency 10
+
+Or through the module entry point (also used inside the container)::
+
+    python -m benchmarks.run_benchmark --calls 10000 --concurrency 10
+
+Without ``--base-url`` the benchmark drives the ASGI app in-process; with
+``--base-url`` it drives a running API over HTTP.
+"""
 from __future__ import annotations
 
 import argparse
@@ -5,7 +20,6 @@ import asyncio
 import json
 import os
 import platform
-import resource
 import sqlite3
 import sys
 import tempfile
@@ -15,7 +29,18 @@ from statistics import quantiles
 
 import httpx
 
-from .generate_data import generate
+try:  # ``resource`` is POSIX-only; benchmarks must also run on Windows.
+    import resource
+except ImportError:  # pragma: no cover - exercised on Windows
+    resource = None  # type: ignore[assignment]
+
+try:  # module execution: ``python -m benchmarks.run_benchmark``
+    from .generate_data import generate
+except ImportError:  # direct execution: ``python benchmarks/run_benchmark.py``
+    # A directly executed script gets benchmarks/ on sys.path, not the repo
+    # root, so add the root explicitly to keep ``import src`` working.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from generate_data import generate  # type: ignore[no-redef]
 
 
 def positive_int(value: str) -> int:
@@ -36,13 +61,25 @@ def percentile(values: list[float], p: float) -> float:
     return quantiles(values, n=100, method="inclusive")[int(p) - 1]
 
 
+def peak_memory_mb() -> float | None:
+    """Return peak RSS in MiB, or ``None`` where ``resource`` is unavailable."""
+    if resource is None:
+        return None
+    # Linux reports KiB, macOS reports bytes; this project targets Linux/Docker.
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+
+
 async def run(args: argparse.Namespace) -> dict:
     temp_dir = None
     if args.base_url:
         client_context = httpx.AsyncClient(base_url=args.base_url, timeout=args.timeout)
     else:
         from src.app import create_app
-        temp_dir = tempfile.TemporaryDirectory(prefix="voice-audit-bench-")
+        # On Windows SQLite may still hold the file handle when the benchmark
+        # finishes; cleanup failure must not turn a successful run into an error.
+        temp_dir = tempfile.TemporaryDirectory(
+            prefix="voice-audit-bench-", ignore_cleanup_errors=True
+        )
         app = create_app(Path(temp_dir.name) / "audit.sqlite3", "policies/rules.yaml")
         client_context = httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://benchmark", timeout=args.timeout
@@ -112,7 +149,7 @@ async def run(args: argparse.Namespace) -> dict:
             "latency_ms": {"p50": percentile(sorted(latencies), 50),
                            "p95": percentile(sorted(latencies), 95),
                            "p99": percentile(sorted(latencies), 99)},
-            "peak_memory_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024,
+            "peak_memory_mb": peak_memory_mb(),
             "processing_failures": failures,
             "successful_calls": successful_calls,
             "successful_events": successful_events,
