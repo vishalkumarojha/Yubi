@@ -1,9 +1,14 @@
 Submission Header: Problem 4: AI Voice Agent Safety & Invariant Verification
 
-Candidate Name: [PLACEHOLDER]
-Institution & Roll Identifier: [PLACEHOLDER]
-GitHub Repository Link: https://github.com/vishalkumarojha/Yubi
-Target Commit Hash: [TO BE RECORDED AFTER FINAL COMMIT]
+Candidate Name: Vishal Kumar Ojha
+
+Selected Problem: Problem 4 – AI Voice Agent Safety & Invariant Verification
+
+GitHub Repository: https://github.com/vishalkumarojha/Yubi
+
+Submission Branch: feature/voice-audit-framework-20261205-1843
+
+Final Target Commit SHA: 472db7312ecac599866a980ee81811e13cda5bc5
 
 1. Problem Definition
 Voice-agent transcripts and tool calls can expose sensitive data, omit required disclosures, or invoke unsafe tools. The system provides a deterministic, replayable evaluation boundary. It does not claim to detect every conceivable safety violation.
