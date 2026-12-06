@@ -2,8 +2,11 @@ Submission Header: Problem 4: AI Voice Agent Safety & Invariant Verification
 
 Candidate Name: Vishal Kumar Ojha
 Institution & Roll Identifier: VIT Bhopal University | 23BHI10067
+
 GitHub Repository: https://github.com/vishalkumarojha/Yubi
+
 Submission Branch: feature/voice-audit-framework-20261205-1843
+
 Target Commit Hash: 0e631801be8cc03018f2442f4526a857ccd6b650
 
 1. Problem Definition
